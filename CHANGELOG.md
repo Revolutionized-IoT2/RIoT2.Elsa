@@ -5,6 +5,8 @@ pushes the Docker image to GitHub Container Registry.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-01
+
 - Added: the template `monthly-charging-report.json`. On the 3rd of every month at 08:00 (RIoT Schedule `daily`, RIoT
   Compare on the day) DEFA Power's `createReport` writes last month's EV charging cost report; the `monthlyReport` report
   that follows (a second RIoT Trigger) is mailed with its CSV and PDF as attachments by a Messaging device's `mail`
@@ -12,7 +14,10 @@ pushes the Docker image to GitHub Container Registry.
   `ActivityPackTests` runs its mail path and the guide's prices forwarding script.
 - Added: the template `voice-assistant.json`. A voice satellite's transcript goes to RIoT Run LLM (tools `ReadValues`
   and `SendCommands`, the commands you allow), and RIoT Output speaks the answer with the satellite's Speak command
-  (the Voice satellite device, RIoT2.Net.Devices 3.1.0); a failed run says a short apology.
+  (the Voice satellite device, RIoT2.Net.Devices 2.3.0); a failed run says a short apology.
+
+## [2.2.0] - 2026-11-14
+
 - Added: the template `sauna-ready-announcement.json`. When the sauna gets above 80 °C, a Google Cast speaker says
   "Sauna is ready" (RIoT Trigger, RIoT Threshold, RIoT Output to the Speak command of a Google Cast speaker device,
   RIoT2.Net.Devices 3.0.0). It speaks again after the sauna has cooled below 60 °C.
