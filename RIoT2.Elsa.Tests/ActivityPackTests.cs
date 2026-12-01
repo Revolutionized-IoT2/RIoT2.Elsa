@@ -435,6 +435,80 @@ public class ActivityPackTests
         [AutomationActivity.EventDataInput] = JsonSerializer.Deserialize<JsonElement>($$"""{"id":"{{id}}","value":{{valueJson}},"timeStamp":1}""")
     };
 
+    [TestMethod]
+    public async Task AReportsValueIsForwardedAsACommandValueAsTheChargingGuideSays()
+    {
+        // docs/guides/ev-charging-report.md: ElectricityPrice's prices report to DEFA Power's prices command.
+        var data = new ReportData();
+        await using var provider = Services(data);
+        var trigger = new RIoTTrigger { Id = "prices", Name = "Prices", CanStartWorkflow = true };
+        var output = new RIoTOutput
+        {
+            Command = new Input<RIoTTemplateItem>(new RIoTTemplateItem
+            {
+                Id = "defa-prices",
+                Value = "const data = getOutputFrom('Prices', 'EventData'); const text = typeof data === 'string' ? data : String(data); " +
+                    "return (text.startsWith('{') ? JSON.parse(text) : data).value;"
+            })
+        };
+        var flowchart = new Flowchart { Start = trigger };
+        flowchart.Activities.Add(trigger);
+        flowchart.Activities.Add(output);
+        flowchart.Connections.Add(new Connection(new Endpoint(trigger, "Done"), new Endpoint(output)));
+
+        var result = await provider.GetRequiredService<IWorkflowRunner>().RunAsync(flowchart, new RunWorkflowOptions
+        {
+            TriggerActivityId = "prices",
+            Input = Report("prices", """
+                {"issuedAt":"2026-11-04T12:00:00+00:00","kind":"confirmed","unit":"c/kWh","resolution":"PT15M",
+                 "points":[{"start":"2026-11-04T22:00:00+00:00","end":"2026-11-04T22:15:00+00:00","value":-1.25}]}
+                """)
+        });
+
+        Assert.IsEmpty(result.WorkflowState.Incidents, string.Join(Environment.NewLine, result.WorkflowState.Incidents.Select(x => x.Message)));
+        Assert.AreEqual("defa-prices", data.CommandId);
+        var series = RIoT2.Core.Models.ForecastSeries.Create(JsonSerializer.Serialize(data.CommandValue))!;
+        Assert.AreEqual(("c/kWh", -1.25), (series.Unit, series.Points.Single().Value));
+    }
+
+    [TestMethod]
+    [DataRow(-1, true)]
+    [DataRow(0, false)]
+    public async Task TheMonthlyChargingReportTemplateMailsLastMonthsReportWithItsFiles(int monthsAgo, bool mailed)
+    {
+        var data = new ReportData();
+        await using var provider = Services(data);
+        var workflow = WorkflowTemplates.MonthlyChargingReport();
+        var mail = ((Flowchart)workflow.Root).Activities.OfType<RIoTOutput>().Single(x => x.Name == "MailReport");
+        var script = JsonSerializer.Deserialize<RIoTTemplateItem>((string)mail.Command.Expression!.Value!)!.Value;
+        mail.Command = new Input<RIoTTemplateItem>(new RIoTTemplateItem { Id = "mail", Value = script });
+        var month = DateTime.Now.AddMonths(monthsAgo).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+
+        var result = await provider.GetRequiredService<IWorkflowRunner>().RunAsync(workflow, new RunWorkflowOptions
+        {
+            TriggerActivityId = "monthlyReport",
+            Input = Report("monthly", $$"""
+                {"month":"{{month}}","csv":"charging-{{month}}-0123abcd.csv","pdf":"charging-{{month}}-0123abcd.pdf",
+                 "attachments":["charging-{{month}}-0123abcd.csv","charging-{{month}}-0123abcd.pdf"],"sessions":3,"energy":45.5,
+                 "cost":12.34,"costUnit":"â‚¬","complete":false}
+                """)
+        });
+
+        Assert.IsEmpty(result.WorkflowState.Incidents, string.Join(Environment.NewLine, result.WorkflowState.Incidents.Select(x => x.Message)));
+        if (!mailed)
+        {
+            Assert.IsNull(data.CommandId, "only last month's report is mailed");
+            return;
+        }
+        Assert.AreEqual("mail", data.CommandId);
+        var sent = JsonSerializer.SerializeToNode(data.CommandValue)!;
+        Assert.AreEqual("accounting@example.com", (string?)sent["to"]);
+        Assert.AreEqual($"EV home charging {month}", (string?)sent["subject"]);
+        StringAssert.Contains((string?)sent["body"], "3 charging sessions, 45.5 kWh, 12.34 â‚¬ with VAT. Some quarter-hours had no price");
+        CollectionAssert.AreEqual(new[] { $"charging-{month}-0123abcd.csv", $"charging-{month}-0123abcd.pdf" },
+            sent["attachments"]!.AsArray().Select(x => (string?)x).ToArray());
+    }
+
     private static RIoTWaitForState WaitFor(string report, string expected) => new()
     {
         Report = new Input<RIoTTemplateItem>(new RIoTTemplateItem { Id = report }),

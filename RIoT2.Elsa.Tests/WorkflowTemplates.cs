@@ -32,8 +32,59 @@ internal static class WorkflowTemplates
         ("forecast-preheat.json", ForecastPreheat()),
         ("llm-heat-schedule.json", LlmHeatSchedule()),
         ("sauna-ready-announcement.json", SaunaReadyAnnouncement()),
-        ("voice-assistant.json", VoiceAssistant())
+        ("voice-assistant.json", VoiceAssistant()),
+        ("monthly-charging-report.json", MonthlyChargingReport())
     ];
+
+    /// <summary>The month before the current one, yyyy-MM in local time, in JavaScript.</summary>
+    private const string PreviousMonthScript =
+        "const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');";
+
+    /// <summary>The report that started the workflow as a JavaScript object, in JavaScript.</summary>
+    internal const string MonthlyReportScript =
+        "const data = getOutputFrom('MonthlyReport', 'EventData'); const text = typeof data === 'string' ? data : String(data); " +
+        "const report = (text.startsWith('{') ? JSON.parse(text) : data).value;";
+
+    /// <summary>
+    /// On the 3rd of every month at 08:00 DEFA Power writes last month's charging cost report; when it is there, a Messaging
+    /// device mails its CSV and PDF. A report of last month created by hand is mailed too, so a corrected one can be sent.
+    /// </summary>
+    public static Workflow MonthlyChargingReport()
+    {
+        var morning = At(new RIoTSchedule { Id = "everyMorning", Name = "EveryMorning", At = new Input<string>("08:00"), Days = new Input<string>("daily") }, 0, 0);
+        var third = At(new RIoTCompare { Id = "thirdOfMonth", Name = "ThirdOfMonth", Value = Script("return new Date().getDate();"), Operator = new Input<string>("equals"), Expected = new Input<string>("3") }, 300, 0);
+        var create = At(new RIoTOutput { Id = "createReport", Name = "CreateReport", Command = Selection("Choose DEFA Power's create charging cost report command", TemplateType.Command, "return 'previous';") }, 600, 0);
+        var report = At(new RIoTTrigger { Id = "monthlyReport", Name = "MonthlyReport", CanStartWorkflow = true, SelectedTrigger = Selection("Choose DEFA Power's monthly charging report", TemplateType.Report, null) }, 0, 200);
+        var lastMonth = At(new RIoTCompare
+        {
+            Id = "lastMonth", Name = "LastMonthsReport",
+            Value = Script(MonthlyReportScript + " return report.month;"),
+            Operator = new Input<string>("equals"),
+            Expected = Script<string>(PreviousMonthScript)
+        }, 300, 200);
+        var mail = At(new RIoTOutput
+        {
+            Id = "mailReport", Name = "MailReport",
+            Command = Selection("Choose a Messaging device's send mail message command", TemplateType.Command, MonthlyReportScript + """
+
+                return {
+                  to: 'accounting@example.com',
+                  subject: 'EV home charging ' + report.month,
+                  body: 'The EV home charging cost report of ' + report.month + ' is attached: ' + report.sessions + ' charging sessions, '
+                    + report.energy + ' kWh, ' + report.cost + ' ' + report.costUnit + ' with VAT.'
+                    + (report.complete ? '' : ' Some quarter-hours had no price; their cost is missing.'),
+                  attachments: report.attachments
+                };
+                """)
+        }, 600, 200);
+        return Workflow("riot2-template-monthly-charging-report", "Template: monthly charging report",
+            "On the 3rd of every month at 08:00 DEFA Power writes last month's EV charging cost report (the business sessions, every quarter-hour with spot, margin, transfer and tax), and a Messaging device mails its CSV and PDF. Choose DEFA Power's createReport command in CreateReport and its monthlyReport report in MonthlyReport, a Messaging device's mail command in MailReport and change the address there, then publish. Mark the sessions business before the 3rd; creating last month's report again on the device mails it again.",
+            Flowchart(morning, [morning, third, create, report, lastMonth, mail],
+                Connect(morning, "Done", third),
+                Connect(third, RIoTCompare.TrueOutcome, create),
+                Connect(report, "Done", lastMonth),
+                Connect(lastMonth, RIoTCompare.TrueOutcome, mail)));
+    }
 
     /// <summary>
     /// A voice satellite's transcript goes to a language model, which may read values and send the allowed commands; its

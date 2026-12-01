@@ -5,6 +5,11 @@ pushes the Docker image to GitHub Container Registry.
 
 ## [Unreleased]
 
+- Added: the template `monthly-charging-report.json`. On the 3rd of every month at 08:00 (RIoT Schedule `daily`, RIoT
+  Compare on the day) DEFA Power's `createReport` writes last month's EV charging cost report; the `monthlyReport` report
+  that follows (a second RIoT Trigger) is mailed with its CSV and PDF as attachments by a Messaging device's `mail`
+  command, when it is last month's (RIoT2.Net.Devices with the charging cost report).
+  `ActivityPackTests` runs its mail path and the guide's prices forwarding script.
 - Added: the template `voice-assistant.json`. A voice satellite's transcript goes to RIoT Run LLM (tools `ReadValues`
   and `SendCommands`, the commands you allow), and RIoT Output speaks the answer with the satellite's Speak command
   (the Voice satellite device, RIoT2.Net.Devices 3.1.0); a failed run says a short apology.

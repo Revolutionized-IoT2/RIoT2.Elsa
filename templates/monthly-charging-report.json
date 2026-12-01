@@ -1,0 +1,277 @@
+{
+  "id": "riot2-template-monthly-charging-report:1",
+  "definitionId": "riot2-template-monthly-charging-report",
+  "name": "Template: monthly charging report",
+  "description": "On the 3rd of every month at 08:00 DEFA Power writes last month's EV charging cost report (the business sessions, every quarter-hour with spot, margin, transfer and tax), and a Messaging device mails its CSV and PDF. Choose DEFA Power's createReport command in CreateReport and its monthlyReport report in MonthlyReport, a Messaging device's mail command in MailReport and change the address there, then publish. Mark the sessions business before the 3rd; creating last month's report again on the device mails it again.",
+  "createdAt": "2026-11-03T00:00:00+00:00",
+  "version": 1,
+  "variables": [],
+  "inputs": [],
+  "outputs": [],
+  "outcomes": [],
+  "customProperties": {},
+  "isReadonly": false,
+  "isSystem": false,
+  "isLatest": true,
+  "isPublished": false,
+  "options": {
+    "autoUpdateConsumingWorkflows": false
+  },
+  "root": {
+    "id": "flowchart",
+    "type": "Elsa.Flowchart",
+    "version": 1,
+    "customProperties": {},
+    "metadata": {},
+    "activities": [
+      {
+        "at": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "08:00"
+          }
+        },
+        "days": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "daily"
+          }
+        },
+        "firedAt": null,
+        "id": "everyMorning",
+        "nodeId": null,
+        "name": "EveryMorning",
+        "type": "RIoT2.RIoTSchedule",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "value": {
+          "typeName": "Object",
+          "expression": {
+            "type": "JavaScript",
+            "value": "return new Date().getDate();"
+          }
+        },
+        "operator": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "equals"
+          }
+        },
+        "expected": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "3"
+          }
+        },
+        "id": "thirdOfMonth",
+        "nodeId": null,
+        "name": "ThirdOfMonth",
+        "type": "RIoT2.RIoTCompare",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "command": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose DEFA Power's create charging cost report command\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":\"return 'previous';\",\"Model\":null,\"TemplateType\":1}"
+          }
+        },
+        "id": "createReport",
+        "nodeId": null,
+        "name": "CreateReport",
+        "type": "RIoT2.RIoTOutput",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "selectedTrigger": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose DEFA Power's monthly charging report\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":null,\"Model\":null,\"TemplateType\":2}"
+          }
+        },
+        "eventData": null,
+        "id": "monthlyReport",
+        "nodeId": null,
+        "name": "MonthlyReport",
+        "type": "RIoT2.RIoTTrigger",
+        "version": 1,
+        "customProperties": {
+          "canStartWorkflow": true
+        },
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 0,
+              "y": 200
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "value": {
+          "typeName": "Object",
+          "expression": {
+            "type": "JavaScript",
+            "value": "const data = getOutputFrom('MonthlyReport', 'EventData'); const text = typeof data === 'string' ? data : String(data); const report = (text.startsWith('{') ? JSON.parse(text) : data).value; return report.month;"
+          }
+        },
+        "operator": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "equals"
+          }
+        },
+        "expected": {
+          "typeName": "String",
+          "expression": {
+            "type": "JavaScript",
+            "value": "const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');"
+          }
+        },
+        "id": "lastMonth",
+        "nodeId": null,
+        "name": "LastMonthsReport",
+        "type": "RIoT2.RIoTCompare",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 300,
+              "y": 200
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "command": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose a Messaging device's send mail message command\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":\"const data = getOutputFrom('MonthlyReport', 'EventData'); const text = typeof data === 'string' ? data : String(data); const report = (text.startsWith('{') ? JSON.parse(text) : data).value;\\nreturn {\\n  to: 'accounting@example.com',\\n  subject: 'EV home charging ' + report.month,\\n  body: 'The EV home charging cost report of ' + report.month + ' is attached: ' + report.sessions + ' charging sessions, '\\n    + report.energy + ' kWh, ' + report.cost + ' ' + report.costUnit + ' with VAT.'\\n    + (report.complete ? '' : ' Some quarter-hours had no price; their cost is missing.'),\\n  attachments: report.attachments\\n};\",\"Model\":null,\"TemplateType\":1}"
+          }
+        },
+        "id": "mailReport",
+        "nodeId": null,
+        "name": "MailReport",
+        "type": "RIoT2.RIoTOutput",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 600,
+              "y": 200
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      }
+    ],
+    "variables": [],
+    "connections": [
+      {
+        "source": {
+          "activity": "everyMorning",
+          "port": "Done"
+        },
+        "target": {
+          "activity": "thirdOfMonth",
+          "port": "In"
+        },
+        "vertices": []
+      },
+      {
+        "source": {
+          "activity": "thirdOfMonth",
+          "port": "True"
+        },
+        "target": {
+          "activity": "createReport",
+          "port": "In"
+        },
+        "vertices": []
+      },
+      {
+        "source": {
+          "activity": "monthlyReport",
+          "port": "Done"
+        },
+        "target": {
+          "activity": "lastMonth",
+          "port": "In"
+        },
+        "vertices": []
+      },
+      {
+        "source": {
+          "activity": "lastMonth",
+          "port": "True"
+        },
+        "target": {
+          "activity": "mailReport",
+          "port": "In"
+        },
+        "vertices": []
+      }
+    ]
+  }
+}
