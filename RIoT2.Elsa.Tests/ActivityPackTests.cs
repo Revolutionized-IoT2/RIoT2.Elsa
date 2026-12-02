@@ -436,27 +436,17 @@ public class ActivityPackTests
     };
 
     [TestMethod]
-    public async Task AReportsValueIsForwardedAsACommandValueAsTheChargingGuideSays()
+    public async Task TheDefaPowerPricesTemplateForwardsThePriceSeriesAsTheChargingGuideSays()
     {
         // docs/guides/ev-charging-report.md: ElectricityPrice's prices report to DEFA Power's prices command.
         var data = new ReportData();
         await using var provider = Services(data);
-        var trigger = new RIoTTrigger { Id = "prices", Name = "Prices", CanStartWorkflow = true };
-        var output = new RIoTOutput
-        {
-            Command = new Input<RIoTTemplateItem>(new RIoTTemplateItem
-            {
-                Id = "defa-prices",
-                Value = "const data = getOutputFrom('Prices', 'EventData'); const text = typeof data === 'string' ? data : String(data); " +
-                    "return (text.startsWith('{') ? JSON.parse(text) : data).value;"
-            })
-        };
-        var flowchart = new Flowchart { Start = trigger };
-        flowchart.Activities.Add(trigger);
-        flowchart.Activities.Add(output);
-        flowchart.Connections.Add(new Connection(new Endpoint(trigger, "Done"), new Endpoint(output)));
+        var workflow = WorkflowTemplates.DefaPowerPrices();
+        var send = ((Flowchart)workflow.Root).Activities.OfType<RIoTOutput>().Single();
+        var script = JsonSerializer.Deserialize<RIoTTemplateItem>((string)send.Command.Expression!.Value!)!.Value;
+        send.Command = new Input<RIoTTemplateItem>(new RIoTTemplateItem { Id = "defa-prices", Value = script });
 
-        var result = await provider.GetRequiredService<IWorkflowRunner>().RunAsync(flowchart, new RunWorkflowOptions
+        var result = await provider.GetRequiredService<IWorkflowRunner>().RunAsync(workflow, new RunWorkflowOptions
         {
             TriggerActivityId = "prices",
             Input = Report("prices", """

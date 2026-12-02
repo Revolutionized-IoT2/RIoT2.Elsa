@@ -5,6 +5,10 @@ pushes the Docker image to GitHub Container Registry.
 
 ## [Unreleased]
 
+- Added: the template `defa-power-prices.json`. The Electricity Price device's `prices` series (RIoT Trigger) goes to
+  DEFA Power's `prices` command (RIoT Output) whenever it changes, so each charged quarter-hour is costed with its spot
+  price. It is the forwarding the EV charging guide described, as a template.
+
 ## [2.3.0] - 2026-12-01
 
 - Added: the template `monthly-charging-report.json`. On the 3rd of every month at 08:00 (RIoT Schedule `daily`, RIoT

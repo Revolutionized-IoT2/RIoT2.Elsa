@@ -1,0 +1,100 @@
+{
+  "id": "riot2-template-defa-power-prices:1",
+  "definitionId": "riot2-template-defa-power-prices",
+  "name": "Template: electricity prices to DEFA Power",
+  "description": "Every time the Electricity Price device publishes its prices (today's, and tomorrow's once they are out), they go to DEFA Power, which costs each charged quarter-hour with its spot price. Choose the Electricity Price device's prices report in Prices and DEFA Power's prices command in SendPrices, then publish. Set the report's precision parameter to 4 on the Electricity Price device.",
+  "createdAt": "2026-11-03T00:00:00+00:00",
+  "version": 1,
+  "variables": [],
+  "inputs": [],
+  "outputs": [],
+  "outcomes": [],
+  "customProperties": {},
+  "isReadonly": false,
+  "isSystem": false,
+  "isLatest": true,
+  "isPublished": false,
+  "options": {
+    "autoUpdateConsumingWorkflows": false
+  },
+  "root": {
+    "id": "flowchart",
+    "type": "Elsa.Flowchart",
+    "version": 1,
+    "customProperties": {},
+    "metadata": {},
+    "activities": [
+      {
+        "selectedTrigger": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose the Electricity Price device's prices report\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":null,\"Model\":null,\"TemplateType\":2}"
+          }
+        },
+        "eventData": null,
+        "id": "prices",
+        "nodeId": null,
+        "name": "Prices",
+        "type": "RIoT2.RIoTTrigger",
+        "version": 1,
+        "customProperties": {
+          "canStartWorkflow": true
+        },
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "command": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose DEFA Power's prices command\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":\"const data = getOutputFrom('Prices', 'EventData'); const text = typeof data === 'string' ? data : String(data); return (text.startsWith('{') ? JSON.parse(text) : data).value;\",\"Model\":null,\"TemplateType\":1}"
+          }
+        },
+        "id": "sendPrices",
+        "nodeId": null,
+        "name": "SendPrices",
+        "type": "RIoT2.RIoTOutput",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      }
+    ],
+    "variables": [],
+    "connections": [
+      {
+        "source": {
+          "activity": "prices",
+          "port": "Done"
+        },
+        "target": {
+          "activity": "sendPrices",
+          "port": "In"
+        },
+        "vertices": []
+      }
+    ]
+  }
+}

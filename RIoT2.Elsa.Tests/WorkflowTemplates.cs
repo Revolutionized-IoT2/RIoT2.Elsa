@@ -33,8 +33,28 @@ internal static class WorkflowTemplates
         ("llm-heat-schedule.json", LlmHeatSchedule()),
         ("sauna-ready-announcement.json", SaunaReadyAnnouncement()),
         ("voice-assistant.json", VoiceAssistant()),
-        ("monthly-charging-report.json", MonthlyChargingReport())
+        ("monthly-charging-report.json", MonthlyChargingReport()),
+        ("defa-power-prices.json", DefaPowerPrices())
     ];
+
+    /// <summary>The value of the report that started the workflow, in JavaScript: the Electricity Price device's price series.</summary>
+    internal const string PricesScript =
+        "const data = getOutputFrom('Prices', 'EventData'); const text = typeof data === 'string' ? data : String(data); " +
+        "return (text.startsWith('{') ? JSON.parse(text) : data).value;";
+
+    /// <summary>
+    /// The Electricity Price device's <c>prices</c> series goes to DEFA Power's <c>prices</c> command whenever it changes, so
+    /// every charged quarter-hour is costed with its spot price.
+    /// </summary>
+    public static Workflow DefaPowerPrices()
+    {
+        var prices = At(new RIoTTrigger { Id = "prices", Name = "Prices", CanStartWorkflow = true, SelectedTrigger = Selection("Choose the Electricity Price device's prices report", TemplateType.Report, null) }, 0, 0);
+        var send = At(new RIoTOutput { Id = "sendPrices", Name = "SendPrices", Command = Selection("Choose DEFA Power's prices command", TemplateType.Command, PricesScript) }, 300, 0);
+        return Workflow("riot2-template-defa-power-prices", "Template: electricity prices to DEFA Power",
+            "Every time the Electricity Price device publishes its prices (today's, and tomorrow's once they are out), they go to DEFA Power, which costs each charged quarter-hour with its spot price. Choose the Electricity Price device's prices report in Prices and DEFA Power's prices command in SendPrices, then publish. Set the report's precision parameter to 4 on the Electricity Price device.",
+            Flowchart(prices, [prices, send],
+                Connect(prices, "Done", send)));
+    }
 
     /// <summary>The month before the current one, yyyy-MM in local time, in JavaScript.</summary>
     private const string PreviousMonthScript =
