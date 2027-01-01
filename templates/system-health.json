@@ -1,0 +1,213 @@
+{
+  "id": "riot2-template-system-health:1",
+  "definitionId": "riot2-template-system-health",
+  "name": "Template: system health",
+  "description": "Whenever a device fails, recovers or gives up, or a node goes offline or online, the variable you choose is set to whether everything is running; add it to the dashboard. When a device doesn't recover after its retries, a push notification says so. Create a boolean variable and choose it in SetSystemHealthy, choose a Messaging device's send firebase message command in NotifyGaveUp, then publish.",
+  "createdAt": "2026-11-03T00:00:00+00:00",
+  "version": 1,
+  "variables": [],
+  "inputs": [],
+  "outputs": [],
+  "outcomes": [],
+  "customProperties": {},
+  "isReadonly": false,
+  "isSystem": false,
+  "isLatest": true,
+  "isPublished": false,
+  "options": {
+    "autoUpdateConsumingWorkflows": false
+  },
+  "root": {
+    "id": "flowchart",
+    "type": "Elsa.Flowchart",
+    "version": 1,
+    "customProperties": {},
+    "metadata": {},
+    "activities": [
+      {
+        "selectedTrigger": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"riot2-system-state\",\"Name\":\"System state\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":null,\"Model\":null,\"TemplateType\":2}"
+          }
+        },
+        "eventData": null,
+        "id": "systemState",
+        "nodeId": null,
+        "name": "SystemState",
+        "type": "RIoT2.RIoTTrigger",
+        "version": 1,
+        "customProperties": {
+          "canStartWorkflow": true
+        },
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "command": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose the System healthy variable\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":\"const data = getOutputFrom('SystemState', 'EventData'); const text = typeof data === 'string' ? data : String(data); const state = (text.startsWith('{') ? JSON.parse(text) : data).value; return state.healthy;\",\"Model\":null,\"TemplateType\":3}"
+          }
+        },
+        "id": "setHealthy",
+        "nodeId": null,
+        "name": "SetSystemHealthy",
+        "type": "RIoT2.RIoTOutput",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 300,
+              "y": -100
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "value": {
+          "typeName": "Object",
+          "expression": {
+            "type": "JavaScript",
+            "value": "const data = getOutputFrom('SystemState', 'EventData'); const text = typeof data === 'string' ? data : String(data); const state = (text.startsWith('{') ? JSON.parse(text) : data).value; return state.status;"
+          }
+        },
+        "operator": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "equals"
+          }
+        },
+        "expected": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "gaveUp"
+          }
+        },
+        "id": "gaveUp",
+        "nodeId": null,
+        "name": "DeviceGaveUp",
+        "type": "RIoT2.RIoTCompare",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 300,
+              "y": 100
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      },
+      {
+        "command": {
+          "typeName": "RIoT2.RIoTTemplateItem",
+          "expression": {
+            "type": "Literal",
+            "value": "{\"Id\":\"\",\"Name\":\"Choose a Messaging device's send firebase message command\",\"Type\":0,\"Node\":null,\"Device\":null,\"Value\":null,\"Model\":null,\"TemplateType\":1}"
+          }
+        },
+        "title": {
+          "typeName": "String",
+          "expression": {
+            "type": "JavaScript",
+            "value": "const data = getOutputFrom('SystemState', 'EventData'); const text = typeof data === 'string' ? data : String(data); const state = (text.startsWith('{') ? JSON.parse(text) : data).value; return state.device + ' needs attention';"
+          }
+        },
+        "body": {
+          "typeName": "String",
+          "expression": {
+            "type": "JavaScript",
+            "value": "const data = getOutputFrom('SystemState', 'EventData'); const text = typeof data === 'string' ? data : String(data); const state = (text.startsWith('{') ? JSON.parse(text) : data).value; return state.node + ': ' + state.device + ' did not recover after ' + state.attempt + ' retries. ' + state.message;"
+          }
+        },
+        "topic": {
+          "typeName": "String",
+          "expression": {
+            "type": "Literal",
+            "value": "alerts"
+          }
+        },
+        "imageUrl": null,
+        "to": null,
+        "id": "notify",
+        "nodeId": null,
+        "name": "NotifyGaveUp",
+        "type": "RIoT2.RIoTNotification",
+        "version": 1,
+        "customProperties": {},
+        "metadata": {
+          "designer": {
+            "position": {
+              "x": 600,
+              "y": 100
+            },
+            "size": {
+              "width": 220,
+              "height": 60
+            }
+          }
+        }
+      }
+    ],
+    "variables": [],
+    "connections": [
+      {
+        "source": {
+          "activity": "systemState",
+          "port": "Done"
+        },
+        "target": {
+          "activity": "setHealthy",
+          "port": "In"
+        },
+        "vertices": []
+      },
+      {
+        "source": {
+          "activity": "systemState",
+          "port": "Done"
+        },
+        "target": {
+          "activity": "gaveUp",
+          "port": "In"
+        },
+        "vertices": []
+      },
+      {
+        "source": {
+          "activity": "gaveUp",
+          "port": "True"
+        },
+        "target": {
+          "activity": "notify",
+          "port": "In"
+        },
+        "vertices": []
+      }
+    ]
+  }
+}

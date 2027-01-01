@@ -47,6 +47,7 @@ public class WorkflowTemplateTests
     [DataRow("voice-assistant.json", "riot2-template-voice-assistant", new[] { "RIoTTrigger", "RIoTRunLlm", "RIoTOutput", "RIoTOutput" })]
     [DataRow("monthly-charging-report.json", "riot2-template-monthly-charging-report", new[] { "RIoTSchedule", "RIoTCompare", "RIoTOutput", "RIoTTrigger", "RIoTCompare", "RIoTOutput" })]
     [DataRow("defa-power-prices.json", "riot2-template-defa-power-prices", new[] { "RIoTTrigger", "RIoTOutput" })]
+    [DataRow("system-health.json", "riot2-template-system-health", new[] { "RIoTTrigger", "RIoTOutput", "RIoTCompare", "RIoTNotification" })]
     public async Task TheTemplatesImportAndPublishLikeAStudioImport(string file, string definitionId, string[] activities)
     {
         await using var provider = await ServicesAsync();

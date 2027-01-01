@@ -5,6 +5,9 @@ pushes the Docker image to GitHub Container Registry.
 
 ## [Unreleased]
 
+- Added: the template `system-health.json`. The orchestrator's system state report (Orchestrator 1.29.0) sets a
+  "System healthy" variable, and a device that didn't recover sends a push notification.
+
 ## [2.4.0] - 2026-12-08
 
 - Added: the template `defa-power-prices.json`. The Electricity Price device's `prices` series (RIoT Trigger) goes to

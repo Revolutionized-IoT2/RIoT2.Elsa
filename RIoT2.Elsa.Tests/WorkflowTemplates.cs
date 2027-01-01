@@ -34,8 +34,41 @@ internal static class WorkflowTemplates
         ("sauna-ready-announcement.json", SaunaReadyAnnouncement()),
         ("voice-assistant.json", VoiceAssistant()),
         ("monthly-charging-report.json", MonthlyChargingReport()),
-        ("defa-power-prices.json", DefaPowerPrices())
+        ("defa-power-prices.json", DefaPowerPrices()),
+        ("system-health.json", SystemHealth())
     ];
+
+    /// <summary>The system state report that started the workflow as a JavaScript object, in JavaScript.</summary>
+    internal const string SystemStateScript =
+        "const data = getOutputFrom('SystemState', 'EventData'); const text = typeof data === 'string' ? data : String(data); " +
+        "const state = (text.startsWith('{') ? JSON.parse(text) : data).value;";
+
+    /// <summary>
+    /// The orchestrator's system state report (Orchestrator 1.29.0) keeps a "System healthy" variable up to date for the
+    /// dashboard, and a push notification says when a device didn't recover.
+    /// </summary>
+    public static Workflow SystemHealth()
+    {
+        var state = At(new RIoTTrigger
+        {
+            Id = "systemState", Name = "SystemState", CanStartWorkflow = true,
+            SelectedTrigger = Selection("System state", TemplateType.Report, null, "riot2-system-state")
+        }, 0, 0);
+        var healthy = At(new RIoTOutput { Id = "setHealthy", Name = "SetSystemHealthy", Command = Selection("Choose the System healthy variable", TemplateType.Variable, SystemStateScript + " return state.healthy;") }, 300, -100);
+        var gaveUp = At(new RIoTCompare { Id = "gaveUp", Name = "DeviceGaveUp", Value = Script(SystemStateScript + " return state.status;"), Operator = new Input<string>("equals"), Expected = new Input<string>("gaveUp") }, 300, 100);
+        var notify = At(new RIoTNotification
+        {
+            Id = "notify", Name = "NotifyGaveUp", Command = Selection("Choose a Messaging device's send firebase message command", TemplateType.Command, null),
+            Title = Script<string>(SystemStateScript + " return state.device + ' needs attention';"),
+            Body = Script<string>(SystemStateScript + " return state.node + ': ' + state.device + ' did not recover after ' + state.attempt + ' retries. ' + state.message;")
+        }, 600, 100);
+        return Workflow("riot2-template-system-health", "Template: system health",
+            "Whenever a device fails, recovers or gives up, or a node goes offline or online, the variable you choose is set to whether everything is running; add it to the dashboard. When a device doesn't recover after its retries, a push notification says so. Create a boolean variable and choose it in SetSystemHealthy, choose a Messaging device's send firebase message command in NotifyGaveUp, then publish.",
+            Flowchart(state, [state, healthy, gaveUp, notify],
+                Connect(state, "Done", healthy),
+                Connect(state, "Done", gaveUp),
+                Connect(gaveUp, RIoTCompare.TrueOutcome, notify)));
+    }
 
     /// <summary>The value of the report that started the workflow, in JavaScript: the Electricity Price device's price series.</summary>
     internal const string PricesScript =
@@ -293,9 +326,9 @@ internal static class WorkflowTemplates
 
     private static Input<T> Script<T>(string script) => new(new Expression("JavaScript", script.Replace("\r\n", "\n", StringComparison.Ordinal)));
 
-    private static Input<RIoTTemplateItem> Selection(string name, TemplateType type, string? value) =>
+    private static Input<RIoTTemplateItem> Selection(string name, TemplateType type, string? value, string id = "") =>
         // The RIoT selector stores the chosen template as a literal with its JSON.
-        new(Expression.LiteralExpression(JsonSerializer.Serialize(new RIoTTemplateItem { Id = "", Name = name, TemplateType = type, Value = value }, Relaxed)));
+        new(Expression.LiteralExpression(JsonSerializer.Serialize(new RIoTTemplateItem { Id = id, Name = name, TemplateType = type, Value = value }, Relaxed)));
 
     private static T At<T>(T activity, int x, int y) where T : IActivity
     {
