@@ -13,7 +13,7 @@ namespace RIoT2.Elsa.Workflows.Management
     /// </summary>
     public static class WorkflowCatalogBuilder
     {
-        public const string Engine = "Elsa 3.9.0";
+        public static readonly string Engine = "Elsa " + typeof(IActivityRegistry).Assembly.GetName().Version?.ToString(3);
 
         public static JsonObject Build(IActivityRegistry registry, IApiSerializer serializer, IExpressionDescriptorRegistry? expressions = null)
         {

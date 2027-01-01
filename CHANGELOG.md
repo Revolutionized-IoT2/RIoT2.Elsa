@@ -7,6 +7,10 @@ pushes the Docker image to GitHub Container Registry.
 
 - Added: the template `system-health.json`. The orchestrator's system state report (Orchestrator 1.29.0) sets a
   "System healthy" variable, and a device that didn't recover sends a push notification.
+- Changed: Elsa 3.12.0 (package `RIoT2.Elsa.Workflows` 2.5.0). The first start migrates the database, so back up
+  `/app/Data` before you upgrade; going back to 2.4.0 needs that backup.
+- Security: .NET runtime 10.0.16 base image, and `YamlDotNet` 18.1.2 (GHSA-r5w3-c3gf-w53h).
+- Fixed: the designer's catalog said "Elsa 3.9.0" whatever the engine's version.
 
 ## [2.4.0] - 2026-12-08
 
